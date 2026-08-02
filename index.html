@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DSA Pattern Visualizer — write any code, watch it run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+  :root{
+    --bg: #0a0d13;
+    --panel: #10141d;
+    --panel2: #141924;
+    --border: #232a3a;
+    --text: #e7ebf3;
+    --muted: #7c8698;
+    --accent: #5eead4;
+    --accent-dim: #2f7f74;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+    --blue: #60a5fa;
+    --danger: #f87171;
+    --ok: #4ade80;
+    --radius: 10px;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --sans: 'Sora', system-ui, sans-serif;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(94,234,212,0.06), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(167,139,250,0.05), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+  }
+  ::selection{ background: rgba(94,234,212,0.3); }
+  ::-webkit-scrollbar{ width:9px; height:9px; }
+  ::-webkit-scrollbar-thumb{ background:#2a3244; border-radius:6px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 18px 26px; border-bottom:1px solid var(--border);
+    position: sticky; top:0; background: rgba(10,13,19,0.85); backdrop-filter: blur(10px); z-index:20;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand .dot{
+    width:10px; height:10px; border-radius:3px; background: var(--accent);
+    box-shadow: 0 0 14px rgba(94,234,212,0.7);
+    transform: rotate(45deg);
+  }
+  .brand h1{ font-size:16px; margin:0; font-weight:700; letter-spacing:0.2px; }
+  .brand span{ color: var(--muted); font-size:12px; font-family: var(--mono); }
+  .topbar-note{ color: var(--muted); font-size:12.5px; max-width:480px; text-align:right; line-height:1.5; }
+
+  .layout{
+    display:grid;
+    grid-template-columns: minmax(360px, 460px) 1fr;
+    gap: 18px;
+    padding: 20px 26px 60px;
+  }
+  @media (max-width: 980px){ .layout{ grid-template-columns: 1fr; } }
+
+  .panel{
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border:1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .panel + .panel{ margin-top:18px; }
+  .panel h2{
+    font-size:12px; text-transform:uppercase; letter-spacing:1.4px;
+    color: var(--muted); margin:0 0 12px; font-weight:700; display:flex; align-items:center; gap:8px;
+  }
+  .panel h2 .bar{ width:14px; height:2px; background: var(--accent); display:inline-block; }
+
+  select, button, input[type=range]{
+    font-family: var(--sans);
+  }
+  select{
+    background: var(--panel2); color: var(--text); border:1px solid var(--border);
+    border-radius:7px; padding:8px 10px; font-size:13px; width:100%;
+  }
+  .row{ display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
+  .row + .row{ margin-top:10px; }
+
+  textarea#codeInput{
+    width:100%; height:360px; resize:vertical;
+    background:#0b0f16; color:#dfe6f2; border:1px solid var(--border); border-radius:8px;
+    font-family: var(--mono); font-size:13px; line-height:1.55; padding:12px;
+    tab-size:4; outline:none;
+  }
+  textarea#codeInput:focus{ border-color: var(--accent-dim); }
+
+  button{
+    cursor:pointer; border:none; border-radius:7px; padding:9px 14px;
+    font-size:13px; font-weight:600; transition: transform .12s ease, filter .12s ease;
+  }
+  button:active{ transform: translateY(1px); }
+  .btn-primary{ background: var(--accent); color:#04241f; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-ghost{ background: var(--panel2); color: var(--text); border:1px solid var(--border); }
+  .btn-ghost:hover{ border-color:#38445c; }
+  .btn-icon{ padding:9px 12px; font-size:14px; }
+  button:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .helpbox{
+    font-size:12.5px; color: var(--muted); line-height:1.65; margin-top:10px;
+  }
+  .helpbox code{ background:#0d1119; padding:1px 6px; border-radius:4px; color:var(--accent); font-family:var(--mono); font-size:11.5px; }
+  details summary{ cursor:pointer; color: var(--blue); font-size:12.5px; font-weight:600; }
+  details{ margin-top:10px; }
+
+  .status{
+    font-family: var(--mono); font-size:12.5px; padding:9px 11px; border-radius:7px; margin-top:10px;
+    border:1px solid var(--border); background:#0d1119; color: var(--muted);
+  }
+  .status.ok{ color: var(--ok); border-color: rgba(74,222,128,0.3); }
+  .status.err{ color: var(--danger); border-color: rgba(248,113,113,0.35); background: rgba(248,113,113,0.06); white-space:pre-wrap; }
+  .status.warn{ color: var(--amber); border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.05); white-space:pre-wrap; }
+
+  /* live toggle switch */
+  .live-toggle{ display:flex; align-items:center; gap:8px; font-size:12.5px; color: var(--muted); user-select:none; }
+  .switch{ position:relative; width:36px; height:20px; flex:none; }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider{
+    position:absolute; inset:0; background:#232a3a; border-radius:20px; cursor:pointer; transition:.2s;
+  }
+  .slider::before{
+    content:''; position:absolute; width:14px; height:14px; left:3px; top:3px;
+    background:#8a94a8; border-radius:50%; transition:.2s;
+  }
+  .switch input:checked + .slider{ background: rgba(94,234,212,0.35); }
+  .switch input:checked + .slider::before{ transform: translateX(16px); background: var(--accent); }
+
+  /* feature pills under topbar */
+  .pills{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; justify-content:flex-end; }
+  .pill{
+    font-family: var(--mono); font-size:10.5px; color: var(--muted); border:1px solid var(--border);
+    padding:2px 8px; border-radius:20px; background:#0d1119;
+  }
+
+  /* timeline */
+  .timeline{ display:flex; gap:3px; margin-top:10px; overflow-x:auto; padding:4px 2px; }
+  .timeline .dot{
+    width:7px; height:7px; border-radius:50%; background:#232a3a; flex:none; cursor:pointer;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .timeline .dot:hover{ transform: scale(1.4); }
+  .timeline .dot.active{ background: var(--accent); transform: scale(1.5); }
+  .timeline .dot.past{ background: #3a4356; }
+
+  /* share row */
+  .share-row{ display:flex; gap:8px; align-items:center; margin-top:10px; }
+  .share-row input{
+    flex:1; background:#0d1119; border:1px solid var(--border); color: var(--muted); border-radius:6px;
+    padding:7px 9px; font-family: var(--mono); font-size:11.5px;
+  }
+
+  @keyframes popIn{
+    from{ opacity:0; transform: scale(0.7) translateY(3px); }
+    to{ opacity:1; transform: scale(1) translateY(0); }
+  }
+  .cell.touched{ animation: popIn .22s ease; }
+  .ptr-tag{ animation: popIn .22s ease; }
+  .var-chip.changed{ animation: popIn .22s ease; }
+
+  /* code view with line highlight */
+  .codeview{
+    background:#0b0f16; border:1px solid var(--border); border-radius:8px;
+    font-family: var(--mono); font-size:12.5px; line-height:1.7; max-height:220px; overflow:auto;
+  }
+  .codeview .line{ display:flex; padding:0 10px; }
+  .codeview .line .no{ width:30px; flex:none; color:#414d63; text-align:right; margin-right:12px; user-select:none; }
+  .codeview .line.active{ background: rgba(94,234,212,0.08); border-left:2px solid var(--accent); }
+  .codeview .line.active .no{ color: var(--accent); }
+
+  /* playback */
+  .playbar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .step-count{ font-family: var(--mono); font-size:12.5px; color: var(--muted); min-width:92px; }
+  input[type=range]{ flex:1; accent-color: var(--accent); min-width:120px; }
+  .speedlabel{ font-size:11.5px; color: var(--muted); font-family: var(--mono); }
+
+  /* visualization */
+  .arr-block{ margin-bottom:22px; }
+  .arr-label{
+    font-family: var(--mono); font-size:12px; color: var(--accent); margin-bottom:8px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .arr-label .tag{ background: rgba(94,234,212,0.12); border:1px solid rgba(94,234,212,0.3); padding:1px 8px; border-radius:5px; }
+  .arr-row{ display:flex; flex-wrap:wrap; gap:6px; align-items:flex-end; }
+  .cell-wrap{ display:flex; flex-direction:column; align-items:center; min-width:44px; }
+  .cell{
+    width:44px; height:44px; border-radius:8px; background:#171d2a; border:1px solid #2a3244;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--mono); font-size:13px; font-weight:600; color:#dfe6f2;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .cell.touched{ background: rgba(94,234,212,0.14); border-color: var(--accent); transform: translateY(-2px); }
+  .cell-idx{ font-size:10px; color:#4b5670; margin-top:4px; font-family: var(--mono); }
+  .ptr-stack{ min-height:18px; margin-top:4px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .ptr-tag{
+    font-family: var(--mono); font-size:10px; font-weight:700; padding:1px 6px; border-radius:4px;
+    color:#0a0d13; white-space:nowrap;
+  }
+
+  .vars-grid{ display:flex; flex-wrap:wrap; gap:8px; }
+  .var-chip{
+    background:#141a26; border:1px solid var(--border); border-radius:7px; padding:6px 10px;
+    font-family: var(--mono); font-size:12.5px; display:flex; gap:6px; align-items:baseline;
+  }
+  .var-chip .k{ color: var(--muted); }
+  .var-chip .v{ color: var(--text); font-weight:600; }
+  .var-chip.changed{ border-color: var(--amber); box-shadow: 0 0 0 1px rgba(251,191,36,0.25); }
+
+  .console-out{
+    background:#0b0f16; border:1px solid var(--border); border-radius:8px;
+    font-family: var(--mono); font-size:12.5px; color:#9fe8d9; padding:10px 12px;
+    min-height:52px; max-height:150px; overflow:auto; white-space:pre-wrap;
+  }
+  .console-out:empty::before{ content:'(no output yet)'; color:#4b5670; }
+
+  .empty-state{
+    color: var(--muted); font-size:13px; text-align:center; padding:50px 20px;
+    border:1px dashed var(--border); border-radius:10px;
+  }
+
+  .footer-note{ color:#414d63; font-size:11.5px; text-align:center; margin-top:26px; }
+
+  /* ============ LIGHT THEME ============ */
+  html[data-theme="light"]{
+    --bg:#f4f6fb; --panel:#ffffff; --panel2:#eef1f8; --border:#dbe1ee;
+    --text:#1b2130; --muted:#5b667a; --accent-dim:#0f8f7f;
+  }
+  html[data-theme="light"] body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(94,234,212,0.10), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(167,139,250,0.08), transparent 55%),
+      var(--bg);
+  }
+  html[data-theme="light"] textarea#codeInput,
+  html[data-theme="light"] .codeview,
+  html[data-theme="light"] .console-out,
+  html[data-theme="light"] .status,
+  html[data-theme="light"] .share-row input{ background:#f8f9fc; color:#1b2130; }
+  html[data-theme="light"] .cell{ background:#eef1f8; color:#1b2130; border-color:#d7deee; }
+  html[data-theme="light"] .var-chip{ background:#eef1f8; }
+  html[data-theme="light"] .pill{ background:#eef1f8; }
+
+  /* ============ THEME TOGGLE ============ */
+  .theme-toggle-btn{
+    background: var(--panel2); color: var(--text); border:1px solid var(--border);
+    border-radius:20px; padding:6px 12px; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;
+    transition: filter .12s ease;
+  }
+  .theme-toggle-btn:hover{ filter:brightness(1.15); }
+
+  /* ============ TOP CONTROLS ROW ============ */
+  .top-controls{ display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-bottom:8px; flex-wrap:wrap; }
+  .progress-badge{
+    font-family: var(--mono); font-size:11px; color: var(--accent); border:1px solid rgba(94,234,212,0.3);
+    background: rgba(94,234,212,0.08); padding:5px 10px; border-radius:20px; white-space:nowrap;
+  }
+
+  /* ============ GLASS PANELS (new sections) ============ */
+  .glass-panel{
+    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  html[data-theme="light"] .glass-panel{
+    background: linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.4));
+    border-color: rgba(20,30,50,0.08);
+  }
+  .glass-panel + .glass-panel{ margin-top:18px; }
+  .glass-panel h2{
+    font-size:12px; text-transform:uppercase; letter-spacing:1.4px;
+    color: var(--muted); margin:0 0 12px; font-weight:700; display:flex; align-items:center; gap:8px;
+  }
+  .glass-panel h2 .bar{ width:14px; height:2px; background: var(--violet); display:inline-block; }
+
+  /* ============ EXPLANATION PANEL ============ */
+  .explain-box{
+    font-size:13px; line-height:1.65; color: var(--text); min-height:44px;
+    padding:10px 12px; background: rgba(167,139,250,0.06); border:1px solid rgba(167,139,250,0.2);
+    border-radius:8px;
+  }
+  .explain-box .lead{ color: var(--violet); font-weight:700; margin-right:6px; }
+  .explain-box.fade{ animation: explainFade .3s ease; }
+  @keyframes explainFade{ from{ opacity:0; transform: translateY(3px);} to{ opacity:1; transform:translateY(0);} }
+
+  /* ============ COMPLEXITY PANEL ============ */
+  .complexity-grid{ display:flex; gap:12px; flex-wrap:wrap; }
+  .complexity-card{
+    flex:1; min-width:130px; background:#0d1119; border:1px solid var(--border); border-radius:8px;
+    padding:10px 12px;
+  }
+  html[data-theme="light"] .complexity-card{ background:#f8f9fc; }
+  .complexity-card .label{ font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:4px; }
+  .complexity-card .value{ font-family: var(--mono); font-size:16px; font-weight:700; color: var(--amber); }
+  .complexity-desc{ font-size:12px; color:var(--muted); margin-top:10px; line-height:1.55; }
+
+  /* ============ CUSTOM INPUT ROW ============ */
+  .custom-input-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .custom-input-row input[type=text]{
+    flex:1; min-width:140px; background:#0b0f16; color: var(--text); border:1px solid var(--border);
+    border-radius:7px; padding:8px 10px; font-family: var(--mono); font-size:12.5px; outline:none;
+  }
+  html[data-theme="light"] .custom-input-row input[type=text]{ background:#f8f9fc; color:#1b2130; }
+  .custom-input-row input[type=text]:focus{ border-color: var(--accent-dim); }
+  .custom-input-hint{ font-size:11px; color: var(--muted); margin-top:6px; }
+
+  /* ============ TUTORIAL MODAL ============ */
+  .tut-overlay{
+    position:fixed; inset:0; background:rgba(5,7,11,0.7); backdrop-filter: blur(4px);
+    display:flex; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .tut-overlay.hidden{ display:none; }
+  .tut-card{
+    max-width:480px; width:100%; background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border:1px solid var(--border); border-radius:14px; padding:24px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .tut-card h3{ margin:0 0 10px; font-size:16px; color: var(--accent); }
+  .tut-card p{ font-size:13px; line-height:1.65; color: var(--text); margin:0 0 16px; }
+  .tut-progress{ font-family: var(--mono); font-size:11px; color: var(--muted); margin-bottom:14px; }
+  .tut-actions{ display:flex; justify-content:space-between; gap:8px; }
+
+  /* ============ LOADING SPINNER ============ */
+  .spin{ display:inline-block; animation: spin 0.7s linear infinite; }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  /* ============ RESPONSIVE / MOBILE ============ */
+  @media (max-width: 640px){
+    .topbar{ flex-direction:column; align-items:flex-start; gap:10px; padding:14px 16px; }
+    .topbar-note{ text-align:left; max-width:100%; }
+    .pills{ justify-content:flex-start; }
+    .layout{ padding:14px 14px 40px; gap:14px; }
+    .cell, .cell-wrap{ width:36px; }
+    .cell{ width:36px; height:36px; font-size:11.5px; }
+    .playbar{ gap:6px; }
+    .step-count{ min-width:70px; font-size:11px; }
+    .btn-icon{ padding:8px 10px; }
+    .complexity-grid{ flex-direction:column; }
+    .top-controls{ justify-content:flex-start; width:100%; }
+    .tut-card{ padding:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="dot"></span>
+    <div>
+      <h1>DSA Pattern Visualizer</h1>
+      <span>write C++-style code → watch pointers, arrays &amp; variables move</span>
+    </div>
+  </div>
+  <div>
+    <div class="top-controls">
+      <span class="progress-badge" id="progressBadge">0 / 14 explored</span>
+      <button class="theme-toggle-btn" id="tutorialBtn" title="Guided tour">🎓 Tutorial</button>
+      <button class="theme-toggle-btn" id="themeToggleBtn" title="Toggle light/dark">🌙 Dark</button>
+    </div>
+    <div class="topbar-note">Koi bhi pattern likho — two pointer, prefix sum, sliding window, binary search, sorting, stack, queue, linked list, trees, graphs, DP — same tool sab visualize karega. Fixed nahi, generic hai.</div>
+    <div class="pills">
+      <span class="pill">Two Pointer</span>
+      <span class="pill">Prefix Sum</span>
+      <span class="pill">Sliding Window</span>
+      <span class="pill">Binary Search</span>
+      <span class="pill">Recursion</span>
+      <span class="pill">Sorting</span>
+      <span class="pill">Stack</span>
+      <span class="pill">Queue</span>
+      <span class="pill">Linked List</span>
+      <span class="pill">Trees</span>
+      <span class="pill">Graphs</span>
+      <span class="pill">DP</span>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT: editor -->
+  <div>
+    <div class="panel">
+      <h2><span class="bar"></span>Code</h2>
+      <div class="row">
+        <select id="presetSelect">
+          <option value="">— Load an example pattern —</option>
+          <option value="twoPointer">Two Pointer — pair sum in sorted array</option>
+          <option value="prefixSum">Prefix Sum — range sum query</option>
+          <option value="slidingWindow">Sliding Window — max sum of size k</option>
+          <option value="binarySearch">Binary Search — iterative</option>
+          <option value="binarySearchRecursive">Binary Search — recursive (function + main)</option>
+          <option value="bubbleSort">Bubble Sort — swap visualization</option>
+          <option value="kadane">Kadane's Algorithm — max subarray</option>
+          <option value="nextGreater">Stack — Next Greater Element</option>
+          <option value="slidingMax">Queue — Sliding Window Maximum</option>
+          <option value="reverseLL">Linked List — iterative reversal</option>
+          <option value="treeLevelOrder">Binary Tree — level order traversal</option>
+          <option value="graphBFS">Graph — BFS traversal</option>
+          <option value="knapsack">Dynamic Programming — 0/1 Knapsack</option>
+          <option value="freqCount">Hash Map — frequency count (array-based)</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <textarea id="codeInput" spellcheck="false" placeholder="Apna C++-style DSA code yahan likho...
+vector<int> arr = {2,7,11,15};
+int left = 0, right = arr.size()-1;
+while(left < right){ ... }"></textarea>
+      </div>
+      <div class="row">
+        <button class="btn-primary" id="runBtn">▶ Run &amp; Visualize</button>
+        <button class="btn-ghost" id="clearBtn">Clear</button>
+        <button class="btn-ghost" id="downloadBtn" title="Download this code as a .cpp file">⬇ Download .cpp</button>
+        <label class="live-toggle">
+          <span class="switch"><input type="checkbox" id="liveToggle" checked><span class="slider"></span></span>
+          Live visualize while typing
+        </label>
+      </div>
+      <div class="custom-input-row">
+        <input type="text" id="customArrayInput" placeholder="Custom array, e.g. 2,7,11,15,20">
+        <input type="text" id="customValueInput" placeholder="Custom target/k value">
+        <button class="btn-ghost" id="applyCustomBtn">Apply to code</button>
+      </div>
+      <div class="custom-input-hint">Edits the first array literal (<code>{...}</code>) and the first standalone target/k number in the code above, then re-runs.</div>
+      <div id="statusBox" class="status">Ready. Load an example or write your own code, then hit Run.</div>
+      <div class="share-row">
+        <input type="text" id="shareLink" readonly placeholder="Share link will appear here after you run code…">
+        <button class="btn-ghost" id="copyShareBtn">Copy link</button>
+      </div>
+
+      <details>
+        <summary>Supported syntax (what this interpreter understands)</summary>
+        <div class="helpbox">
+          • Types: <code>int</code>, <code>long long</code>, <code>float</code>, <code>double</code>, <code>bool</code>, <code>string</code>, <code>auto</code> — all just become variables, no need to worry about exact types.<br>
+          • Arrays: <code>vector&lt;int&gt; arr = {1,2,3};</code>, <code>arr.size()</code>, <code>arr.push_back(x)</code>, <code>arr.pop_back()</code>, <code>arr[i]</code>.<br>
+          • Control flow: <code>for</code>, <code>while</code>, <code>if / else if / else</code>, <code>break</code>, <code>continue</code>, ternary <code>? :</code>.<br>
+          • Functions &amp; recursion: define helper functions and an optional <code>int main(){ ... }</code> — it's called automatically if present. If you skip <code>main()</code>, top-level statements just run directly.<br>
+          • <code>cout &lt;&lt; a &lt;&lt; " " &lt;&lt; b &lt;&lt; endl;</code> for output. <code>swap(a,b)</code> and <code>swap(arr[i],arr[j])</code> both work.<br>
+          • Integer division (<code>/</code>) truncates like real C++ for simple expressions like <code>(l+r)/2</code>.<br>
+          • Not supported: <code>map</code>/<code>set</code> operations beyond declaration, 2D vectors, pointers/references, classes/structs.<br>
+          • Line highlighting is best-effort (matches the processed code, not always 1:1 with your exact line).
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- RIGHT: visualization -->
+  <div>
+    <div class="panel">
+      <h2><span class="bar"></span>Playback</h2>
+      <div class="playbar">
+        <button class="btn-ghost btn-icon" id="resetBtn" title="Reset to start">⏮</button>
+        <button class="btn-ghost btn-icon" id="stepBackBtn" title="Step back">◀</button>
+        <button class="btn-primary btn-icon" id="playBtn" title="Play/Pause">▶</button>
+        <button class="btn-ghost btn-icon" id="stepFwdBtn" title="Step forward">▶|</button>
+        <input type="range" id="stepSlider" min="0" max="0" value="0" step="1">
+        <span class="step-count" id="stepCount">Step 0 / 0</span>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <span class="speedlabel">Speed</span>
+        <input type="range" id="speedSlider" min="30" max="1000" value="380" style="flex:0 0 160px;">
+        <span class="speedlabel" id="speedVal">380ms/step</span>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <div class="codeview" id="codeView" style="margin-top:12px;"></div>
+      <div class="explain-box" id="explainBox" style="margin-top:12px;">Run some code — this panel will explain what each step is doing, in plain words.</div>
+    </div>
+
+    <div class="glass-panel">
+      <h2><span class="bar"></span>Time &amp; Space Complexity</h2>
+      <div class="complexity-grid">
+        <div class="complexity-card"><div class="label">Time</div><div class="value" id="timeComplexity">—</div></div>
+        <div class="complexity-card"><div class="label">Space</div><div class="value" id="spaceComplexity">—</div></div>
+      </div>
+      <div class="complexity-desc" id="complexityDesc">Load a preset, or write your own code, to see its typical complexity here.</div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="bar"></span>Arrays &amp; Pointers</h2>
+      <div id="arraysArea"><div class="empty-state">Run some code to see array state and pointer positions here.</div></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="bar"></span>Variables</h2>
+      <div class="vars-grid" id="varsArea"><div class="empty-state" style="flex:1;">No variables yet.</div></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="bar"></span>Console Output</h2>
+      <div class="console-out" id="consoleArea"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-note">Runs entirely in your browser. No code is sent anywhere.</div>
+
+<div class="tut-overlay hidden" id="tutOverlay">
+  <div class="tut-card">
+    <div class="tut-progress" id="tutProgress">Step 1 / 6</div>
+    <h3 id="tutTitle">Welcome</h3>
+    <p id="tutBody">This tour will show you around.</p>
+    <div class="tut-actions">
+      <button class="btn-ghost" id="tutSkipBtn">Skip</button>
+      <div class="row" style="gap:8px;">
+        <button class="btn-ghost" id="tutPrevBtn">◀ Back</button>
+        <button class="btn-primary" id="tutNextBtn">Next ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CORE ENGINE: preprocess C++-like code -> instrumented JS,
+   run it, and capture a full step-by-step trace.
+   ============================================================ */
+
+function splitTopLevel(str, sepChar){
+  const parts = [];
+  let depth = 0, cur = '';
+  for(const ch of str){
+    if('([{'.includes(ch)) depth++;
+    else if(')]}'.includes(ch)) depth--;
+    if(ch===sepChar && depth===0){ parts.push(cur); cur=''; }
+    else cur+=ch;
+  }
+  parts.push(cur);
+  return parts;
+}
+
+function splitBySep(str, sep){
+  const parts = [];
+  let depth = 0, cur = '';
+  for(let i=0;i<str.length;i++){
+    const ch = str[i];
+    if('([{'.includes(ch)) depth++;
+    else if(')]}'.includes(ch)) depth--;
+    if(depth===0 && str.substr(i, sep.length)===sep){
+      parts.push(cur); cur=''; i+=sep.length-1; continue;
+    }
+    cur+=ch;
+  }
+  parts.push(cur);
+  return parts;
+}
+
+function preprocessCppLike(raw){
+  let code = raw;
+  code = code.replace(/\/\/.*$/gm, '');
+  code = code.replace(/\/\*[\s\S]*?\*\//g, '');
+  code = code.replace(/^\s*#include.*$/gm, '');
+  code = code.replace(/^\s*using\s+namespace\s+std\s*;\s*$/gm, '');
+  code = code.replace(/std::/g, '');
+
+  code = code.replace(/\b(?:void|int|long long|long|float|double|bool|char|string|auto|size_t)\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*\{/g,
+    (m, name, params) => {
+      const cleanParams = splitTopLevel(params, ',').map(p=>{
+        p = p.trim();
+        if(!p || p==='void') return null;
+        const mm = p.match(/([A-Za-z_]\w*)\s*(\[\])?\s*$/);
+        return mm ? mm[1] : null;
+      }).filter(Boolean).join(', ');
+      return `function ${name}(${cleanParams}) {`;
+  });
+
+  code = code.replace(/vector\s*<[^;{}()]*>\s*/g, 'var ');
+  code = code.replace(/(?:unordered_)?map\s*<[^;{}()]*>\s*/g, 'var ');
+  code = code.replace(/(?:unordered_)?set\s*<[^;{}()]*>\s*/g, 'var ');
+
+  code = code.replace(/\b(long long|unsigned long long|long long int|unsigned long|long|int|float|double|bool|char|string|auto|size_t)\b(?=\s+[A-Za-z_$])/g, 'var');
+  code = code.replace(/\bvar\s+var\b/g, 'var');
+
+  code = code.replace(/\.size\(\)/g, '.length');
+  code = code.replace(/\.push_back\(/g, '.push(');
+  code = code.replace(/\.pop_back\(\)/g, '.pop()');
+  code = code.replace(/(\w+)\.back\(\)/g, '$1[$1.length-1]');
+  code = code.replace(/(\w+)\.front\(\)/g, '$1[0]');
+
+  code = code.replace(/\bswap\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)/g, '[$1,$2]=[$2,$1]');
+
+  code = code.replace(/\bnullptr\b/g, 'null').replace(/\bNULL\b/g, 'null');
+  code = code.replace(/\bINT_MAX\b/g, 'Number.MAX_SAFE_INTEGER').replace(/\bINT_MIN\b/g, 'Number.MIN_SAFE_INTEGER');
+
+  code = code.replace(/cout\s*((?:<<[\s\S]+?))\s*;/g, (m, exprs) => {
+    const parts = splitBySep(exprs, '<<').map(s=>s.trim()).filter(s=>s.length>0);
+    const mapped = parts.map(p => (p === 'endl') ? '"\\n"' : p);
+    return `__log(${mapped.join(',')});`;
+  });
+
+  for(let pass=0; pass<3; pass++){
+    code = code.replace(/=\s*\{([^{}]*)\}/g, (m, inner) => `= [${inner}]`);
+  }
+
+  code = code.replace(/\b(let|const)\b/g, 'var');
+
+  const OPERAND = '(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*(?:\\[[^\\[\\]]*\\])?|\\d+(?:\\.\\d+)?)';
+  const divRe = new RegExp('(' + OPERAND + ')\\s*(?<![\\/])\\/(?![\\/=])\\s*(' + OPERAND + ')', 'g');
+  for(let pass=0; pass<2; pass++){
+    code = code.replace(divRe, (m, a, b) => `Math.trunc(${a} / ${b})`);
+  }
+
+  return code;
+}
+
+function extractVarNames(code){
+  const names = new Set();
+  const varDeclRe = /\bvar\s+([^;]+);/g;
+  let m;
+  while((m = varDeclRe.exec(code))){
+    const decls = splitTopLevel(m[1], ',');
+    for(let d of decls){
+      d = d.trim();
+      if(!d) continue;
+      const nameMatch = d.match(/^([A-Za-z_$][\w$]*)/);
+      if(nameMatch) names.add(nameMatch[1]);
+    }
+  }
+  const funcRe = /function\s+\w+\s*\(([^)]*)\)/g;
+  while((m = funcRe.exec(code))){
+    const params = splitTopLevel(m[1], ',');
+    for(let p of params){
+      p = p.trim();
+      const nm = p.match(/^([A-Za-z_$][\w$]*)/);
+      if(nm) names.add(nm[1]);
+    }
+  }
+  const banned = new Set(['if','for','while','function','var','return','else','true','false','null','break','continue','new','typeof','main','__snap','__log','undefined','in','of','do','switch','case','default','this']);
+  return [...names].filter(n=>!banned.has(n));
+}
+
+function injectSnaps(code, guardStr){
+  let out = '';
+  let line = 1;
+  let parenDepth = 0;
+  let inStr = null;
+  let prevChar = '';
+  for(let idx=0; idx<code.length; idx++){
+    const ch = code[idx];
+    if(ch === '\n') line++;
+    if(inStr){
+      out += ch;
+      if(ch === inStr && prevChar !== '\\'){ inStr = null; }
+      prevChar = ch;
+      continue;
+    }
+    if(ch === '"' || ch === "'" || ch === '`'){ inStr = ch; out += ch; prevChar = ch; continue; }
+    out += ch;
+    if(ch === '('){ parenDepth++; }
+    else if(ch === ')'){ parenDepth = Math.max(0,parenDepth-1); }
+    else if(ch === ';' && parenDepth === 0){
+      out += `__snap(${line},{${guardStr}});`;
+    }
+    prevChar = ch;
+  }
+  return out;
+}
+
+function buildRunner(rawCode){
+  const code = preprocessCppLike(rawCode);
+  const varNames = extractVarNames(code);
+  const guard = varNames.map(n => `${n}:(typeof ${n}!=="undefined"?${n}:undefined)`).join(',');
+  const instrumented = injectSnaps(code, guard);
+  return `${instrumented}\nif (typeof main === 'function') { main(); }`;
+}
+
+function executeAndTrace(rawCode){
+  let trace = [];
+  let consoleBuf = [];
+  let errorMsg = null;
+  let src;
+  try {
+    src = buildRunner(rawCode);
+  } catch(e){
+    return {trace:[], error: 'Compile error: '+e.message, consoleOut:[]};
+  }
+  const snapFn = (line, vars) => {
+    if(trace.length > 20000){ throw new Error('__TRACE_LIMIT__'); }
+    const clone = {};
+    for(const k in vars){
+      const v = vars[k];
+      clone[k] = Array.isArray(v) ? v.slice() : v;
+    }
+    trace.push({line, vars: clone, out: consoleBuf.join('')});
+  };
+  const logFn = (...args) => {
+    consoleBuf.push(args.join('') + '\n');
+  };
+  try{
+    const runner = new Function('__snap','__log', src);
+    runner(snapFn, logFn);
+  } catch(e){
+    if(e.message !== '__TRACE_LIMIT__'){
+      errorMsg = e.message;
+    } else {
+      errorMsg = 'Trace limit reached (possible infinite loop) — showing steps captured so far.';
+    }
+  }
+  return {trace, error: errorMsg, consoleOut: consoleBuf};
+}
+
+/* ============================================================
+   UI / PLAYBACK
+   ============================================================ */
+
+const PALETTE = ['#5eead4','#fbbf24','#a78bfa','#fb7185','#60a5fa','#34d399','#f472b6','#facc15'];
+
+let state = {
+  trace: [],
+  rawLines: [],
+  currentStep: 0,
+  playing: false,
+  timer: null,
+};
+
+const el = id => document.getElementById(id);
+
+function setStatus(msg, kind){
+  const box = el('statusBox');
+  box.textContent = msg;
+  box.className = 'status' + (kind ? ' '+kind : '');
+}
+
+function buildCodeView(rawCode){
+  state.rawLines = rawCode.split('\n');
+  const container = el('codeView');
+  container.innerHTML = state.rawLines.map((l,i)=>{
+    const safe = l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return `<div class="line" data-line="${i+1}"><span class="no">${i+1}</span><span class="code">${safe || ' '}</span></div>`;
+  }).join('');
+}
+
+function highlightLine(lineNo){
+  const container = el('codeView');
+  const prevActive = container.querySelector('.line.active');
+  if(prevActive) prevActive.classList.remove('active');
+  const target = container.querySelector(`.line[data-line="${lineNo}"]`);
+  if(target){
+    target.classList.add('active');
+    target.scrollIntoView({block:'nearest'});
+  }
+}
+
+function runCode(isLive){
+  const raw = el('codeInput').value;
+  if(!raw.trim()){
+    if(!isLive) setStatus('Kuch code toh likho pehle.', 'err');
+    return;
+  }
+  buildCodeView(raw);
+  const result = executeAndTrace(raw);
+  state.trace = result.trace;
+  state.currentStep = 0;
+
+  if(result.trace.length === 0 && result.error){
+    // while typing, an unfinished statement is expected — keep it calm (amber), not alarming (red)
+    setStatus((isLive ? 'Still typing… ' : 'Error: ') + result.error, isLive ? 'warn' : 'err');
+    el('arraysArea').innerHTML = '<div class="empty-state">Code could not run yet. Keep typing, or fix the error above.</div>';
+    el('varsArea').innerHTML = '<div class="empty-state" style="flex:1;">No variables yet.</div>';
+    el('consoleArea').textContent = '';
+    el('stepSlider').max = 0;
+    buildTimeline(0);
+    updateStepCount();
+    return;
+  }
+
+  if(result.error){
+    setStatus((isLive ? 'Ran, but: ' : 'Error: ') + result.error, isLive ? 'warn' : 'err');
+  } else {
+    setStatus(`Compiled successfully — ${result.trace.length} steps captured. Use play/step controls →`, 'ok');
+  }
+
+  updateComplexityPanel(el('presetSelect').value);
+  if(result.trace.length) markPresetExplored(el('presetSelect').value);
+
+  el('stepSlider').max = Math.max(0, state.trace.length - 1);
+  el('stepSlider').value = 0;
+  buildTimeline(state.trace.length);
+  renderStep(0);
+  updateShareLink(raw);
+}
+
+/* ---- debounce helper for live typing ---- */
+function debounce(fn, ms){
+  let t = null;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), ms);
+  };
+}
+const liveRun = debounce(() => {
+  if(el('liveToggle').checked) runCode(true);
+}, 650);
+
+/* ---- step timeline ---- */
+function buildTimeline(len){
+  const container = el('timeline');
+  if(len <= 1){ container.innerHTML = ''; return; }
+  let html = '';
+  for(let i=0;i<len;i++){
+    html += `<div class="dot" data-step="${i}" title="Step ${i+1}"></div>`;
+  }
+  container.innerHTML = html;
+  container.querySelectorAll('.dot').forEach(dot=>{
+    dot.addEventListener('click', ()=>{
+      pause();
+      renderStep(parseInt(dot.dataset.step,10));
+    });
+  });
+}
+function updateTimelineActive(idx){
+  const container = el('timeline');
+  container.querySelectorAll('.dot').forEach(dot=>{
+    const s = parseInt(dot.dataset.step,10);
+    dot.classList.toggle('active', s === idx);
+    dot.classList.toggle('past', s < idx);
+  });
+}
+
+/* ---- shareable link (encodes code into the URL hash) ---- */
+function updateShareLink(code){
+  try{
+    const encoded = btoa(unescape(encodeURIComponent(code)));
+    const url = location.origin + location.pathname + '#code=' + encoded;
+    el('shareLink').value = url;
+  } catch(e){
+    el('shareLink').value = '';
+  }
+}
+function loadFromHash(){
+  const hash = location.hash;
+  if(hash.startsWith('#code=')){
+    try{
+      const encoded = hash.slice('#code='.length);
+      const decoded = decodeURIComponent(escape(atob(encoded)));
+      el('codeInput').value = decoded;
+      el('presetSelect').value = '';
+      runCode(false);
+      return true;
+    } catch(e){ /* ignore malformed hash */ }
+  }
+  return false;
+}
+
+function pickColor(name){
+  let h = 0;
+  for(let i=0;i<name.length;i++) h = (h*31 + name.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+
+function renderStep(idx){
+  if(!state.trace.length) return;
+  idx = Math.max(0, Math.min(idx, state.trace.length - 1));
+  state.currentStep = idx;
+  const snap = state.trace[idx];
+  const prevSnap = idx > 0 ? state.trace[idx-1] : null;
+
+  highlightLine(snap.line);
+  updateStepCount();
+  updateTimelineActive(idx);
+  el('stepSlider').value = idx;
+
+  // separate arrays vs scalars
+  const arrayVars = [];
+  const scalarVars = [];
+  for(const k of Object.keys(snap.vars)){
+    const v = snap.vars[k];
+    if(Array.isArray(v)) arrayVars.push([k,v]);
+    else scalarVars.push([k,v]);
+  }
+
+  // build pointer map: scalar name -> value, if integer and within some array's range
+  const pointerCandidates = scalarVars.filter(([k,v]) => typeof v === 'number' && Number.isInteger(v) && v >= -1);
+
+  // capture pointer positions BEFORE re-render, for smooth GSAP transitions
+  const __prevPtrRects = capturePointerRects();
+
+  // ARRAYS
+  const arraysArea = el('arraysArea');
+  if(arrayVars.length === 0){
+    arraysArea.innerHTML = '<div class="empty-state">No arrays detected yet at this step.</div>';
+  } else {
+    arraysArea.innerHTML = arrayVars.map(([name, arr]) => {
+      const prevArr = prevSnap && Array.isArray(prevSnap.vars[name]) ? prevSnap.vars[name] : null;
+      const cells = arr.map((val, i) => {
+        const touched = prevArr && (prevArr[i] !== val);
+        const ptrsHere = pointerCandidates.filter(([k,v]) => v === i);
+        const ptrHtml = ptrsHere.length
+          ? `<div class="ptr-stack">${ptrsHere.map(([k])=>`<span class="ptr-tag" style="background:${pickColor(k)}">${k}</span>`).join('')}</div>`
+          : `<div class="ptr-stack"></div>`;
+        return `<div class="cell-wrap">
+                  <div class="cell${touched?' touched':''}">${formatVal(val)}</div>
+                  <div class="cell-idx">${i}</div>
+                  ${ptrHtml}
+                </div>`;
+      }).join('');
+      return `<div class="arr-block">
+                <div class="arr-label"><span class="tag">${name}</span><span style="color:#5b6780">length ${arr.length}</span></div>
+                <div class="arr-row">${cells}</div>
+              </div>`;
+    }).join('');
+  }
+
+  // SCALAR VARS
+  const varsArea = el('varsArea');
+  if(scalarVars.length === 0){
+    varsArea.innerHTML = '<div class="empty-state" style="flex:1;">No scalar variables at this step.</div>';
+  } else {
+    varsArea.innerHTML = scalarVars.map(([k,v]) => {
+      const changed = prevSnap && prevSnap.vars[k] !== v;
+      const isPointerLike = pointerCandidates.some(([pk]) => pk === k) && arrayVars.length > 0;
+      const dot = isPointerLike ? `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${pickColor(k)};margin-right:5px;transform:rotate(45deg);"></span>` : '';
+      return `<div class="var-chip${changed?' changed':''}">${dot}<span class="k">${k}</span><span class="v">${formatVal(v)}</span></div>`;
+    }).join('');
+  }
+
+  // CONSOLE
+  const consoleArea = el('consoleArea');
+  consoleArea.textContent = snap.out || '';
+  consoleArea.scrollTop = consoleArea.scrollHeight;
+
+  // smooth pointer transitions (Left/Right/Slow/Fast/etc. — any detected pointer var)
+  animatePointersFLIP(__prevPtrRects);
+
+  // plain-English step explanation
+  updateExplainPanel(idx);
+}
+
+/* ============================================================
+   GSAP POINTER ANIMATION (FLIP technique)
+   ============================================================ */
+function capturePointerRects(){
+  const rects = {};
+  document.querySelectorAll('#arraysArea .ptr-tag').forEach(node=>{
+    rects[node.textContent] = node.getBoundingClientRect();
+  });
+  return rects;
+}
+function animatePointersFLIP(oldRects){
+  if(typeof gsap === 'undefined' || !oldRects) return;
+  document.querySelectorAll('#arraysArea .ptr-tag').forEach(node=>{
+    const name = node.textContent;
+    const oldRect = oldRects[name];
+    if(!oldRect) return;
+    const newRect = node.getBoundingClientRect();
+    const dx = oldRect.left - newRect.left;
+    const dy = oldRect.top - newRect.top;
+    if(Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    gsap.fromTo(node, { x: dx, y: dy }, { x: 0, y: 0, duration: 0.45, ease: 'power3.out' });
+  });
+}
+
+/* ============================================================
+   STEP-BY-STEP EXPLANATION PANEL
+   ============================================================ */
+function explainStep(idx){
+  const snap = state.trace[idx];
+  const prevSnap = idx > 0 ? state.trace[idx-1] : null;
+  const lineText = (state.rawLines[snap.line-1] || '').trim();
+  const changes = [];
+  if(prevSnap){
+    for(const k of Object.keys(snap.vars)){
+      const v = snap.vars[k], pv = prevSnap.vars[k];
+      if(Array.isArray(v)){
+        if(Array.isArray(pv)){
+          for(let i=0;i<Math.max(v.length,pv.length);i++){
+            if(v[i] !== pv[i]) changes.push(`<b>${k}[${i}]</b> is now <b>${formatVal(v[i])}</b>`);
+          }
+        }
+      } else if(v !== pv && pv !== undefined){
+        const dir = (typeof v === 'number' && typeof pv === 'number') ? (v > pv ? 'increased' : 'decreased') : 'became';
+        changes.push(`<b>${k}</b> ${dir} to <b>${formatVal(v)}</b>`);
+      }
+    }
+  }
+  let lead = 'Executing';
+  if(/swap\(|\]\s*,\s*\w+\[/.test(lineText)) lead = 'Swap';
+  else if(/cout/.test(lineText)) lead = 'Output';
+  else if(/\breturn\b/.test(lineText)) lead = 'Return';
+  else if(/\bwhile\b|\bfor\s*\(/.test(lineText)) lead = 'Loop check';
+  else if(/\bif\b|\belse\b/.test(lineText)) lead = 'Condition';
+  else if(/\bpush_back\(|\.push\(/.test(lineText)) lead = 'Push';
+  else if(/\bpop_back\(\)|\.pop\(\)/.test(lineText)) lead = 'Pop';
+
+  let msg;
+  if(changes.length){
+    msg = changes.slice(0,3).join(', ') + '.';
+  } else if(lineText){
+    msg = 'Evaluating this line — no tracked variable changed value yet.';
+  } else {
+    msg = 'Stepping through the program.';
+  }
+  return { lead, msg, line: lineText };
+}
+function updateExplainPanel(idx){
+  const box = el('explainBox');
+  if(!box) return;
+  const { lead, msg, line } = explainStep(idx);
+  const safeLine = (line||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  box.classList.remove('fade');
+  void box.offsetWidth;
+  box.classList.add('fade');
+  box.innerHTML = `<span class="lead">${lead}:</span>${msg}` + (safeLine ? `<div style="color:var(--muted);margin-top:6px;font-family:var(--mono);font-size:11.5px;">${safeLine}</div>` : '');
+}
+
+function formatVal(v){
+  if(v === undefined) return 'undefined';
+  if(v === null) return 'null';
+  if(typeof v === 'number'){
+    if(Number.isInteger(v)) return String(v);
+    return v.toFixed(3);
+  }
+  if(typeof v === 'boolean') return v ? 'true' : 'false';
+  return String(v);
+}
+
+function updateStepCount(){
+  el('stepCount').textContent = `Step ${state.trace.length ? state.currentStep+1 : 0} / ${state.trace.length}`;
+}
+
+function play(){
+  if(state.playing) return;
+  if(state.currentStep >= state.trace.length - 1) state.currentStep = 0;
+  state.playing = true;
+  el('playBtn').textContent = '⏸';
+  const speed = parseInt(el('speedSlider').value, 10);
+  state.timer = setInterval(()=>{
+    if(state.currentStep >= state.trace.length - 1){
+      pause();
+      return;
+    }
+    renderStep(state.currentStep + 1);
+  }, speed);
+}
+function pause(){
+  state.playing = false;
+  el('playBtn').textContent = '▶';
+  if(state.timer) clearInterval(state.timer);
+  state.timer = null;
+}
+
+/* ============================================================
+   PRESETS
+   ============================================================ */
+const PRESETS = {
+twoPointer: `vector<int> arr = {2, 7, 11, 15, 20, 26};
+int target = 26;
+int left = 0;
+int right = arr.size() - 1;
+int found = 0;
+while (left < right) {
+    int sum = arr[left] + arr[right];
+    if (sum == target) {
+        cout << "Pair found: " << arr[left] << " + " << arr[right] << endl;
+        found = 1;
+        break;
+    } else if (sum < target) {
+        left++;
+    } else {
+        right--;
+    }
+}
+if (found == 0) {
+    cout << "No pair found" << endl;
+}`,
+
+prefixSum: `vector<int> arr = {4, 2, 7, 1, 5, 3};
+int n = arr.size();
+vector<int> prefix = {};
+int running = 0;
+for (int i = 0; i < n; i++) {
+    running = running + arr[i];
+    prefix.push_back(running);
+}
+cout << "Prefix sum built" << endl;
+int ql = 1, qr = 4;
+int rangeSum = prefix[qr] - (ql == 0 ? 0 : prefix[ql - 1]);
+cout << "Sum from " << ql << " to " << qr << " = " << rangeSum << endl;`,
+
+slidingWindow: `vector<int> arr = {2, 1, 5, 1, 3, 2, 4, 4};
+int k = 3;
+int n = arr.size();
+int windowSum = 0;
+for (int i = 0; i < k; i++) {
+    windowSum = windowSum + arr[i];
+}
+int maxSum = windowSum;
+for (int i = k; i < n; i++) {
+    windowSum = windowSum + arr[i] - arr[i - k];
+    if (windowSum > maxSum) {
+        maxSum = windowSum;
+    }
+}
+cout << "Max sum of window size " << k << " = " << maxSum << endl;`,
+
+binarySearch: `vector<int> arr = {2, 5, 8, 12, 16, 23, 38, 45, 56, 72};
+int target = 23;
+int low = 0;
+int high = arr.size() - 1;
+int result = -1;
+while (low <= high) {
+    int mid = low + (high - low) / 2;
+    if (arr[mid] == target) {
+        result = mid;
+        break;
+    } else if (arr[mid] < target) {
+        low = mid + 1;
+    } else {
+        high = mid - 1;
+    }
+}
+cout << "Found at index: " << result << endl;`,
+
+binarySearchRecursive: `int binarySearch(vector<int> arr, int low, int high, int target) {
+    if (low > high) {
+        return -1;
+    }
+    int mid = low + (high - low) / 2;
+    if (arr[mid] == target) {
+        return mid;
+    } else if (arr[mid] < target) {
+        return binarySearch(arr, mid + 1, high, target);
+    } else {
+        return binarySearch(arr, low, mid - 1, target);
+    }
+}
+
+int main() {
+    vector<int> arr = {1, 3, 5, 7, 9, 11, 13};
+    int target = 11;
+    int ans = binarySearch(arr, 0, arr.size() - 1, target);
+    cout << "Answer index: " << ans << endl;
+    return 0;
+}`,
+
+bubbleSort: `vector<int> arr = {5, 2, 9, 1, 6, 3};
+int n = arr.size();
+for (int i = 0; i < n - 1; i++) {
+    for (int j = 0; j < n - i - 1; j++) {
+        if (arr[j] > arr[j + 1]) {
+            swap(arr[j], arr[j + 1]);
+        }
+    }
+}
+cout << "Sorted!" << endl;`,
+
+kadane: `vector<int> arr = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
+int n = arr.size();
+int maxSoFar = arr[0];
+int currMax = arr[0];
+for (int i = 1; i < n; i++) {
+    currMax = (arr[i] > currMax + arr[i]) ? arr[i] : currMax + arr[i];
+    if (currMax > maxSoFar) {
+        maxSoFar = currMax;
+    }
+}
+cout << "Max subarray sum = " << maxSoFar << endl;`,
+
+nextGreater: `vector<int> arr = {4, 5, 2, 10, 8};
+int n = arr.size();
+vector<int> stack = {};
+int top = -1;
+vector<int> result = {};
+for (int i = 0; i < n; i++) {
+    result.push_back(-1);
+}
+for (int i = n - 1; i >= 0; i--) {
+    while (top >= 0 && stack[top] <= arr[i]) {
+        top = top - 1;
+        stack.pop_back();
+    }
+    if (top >= 0) {
+        result[i] = stack[top];
+    } else {
+        result[i] = -1;
+    }
+    top = top + 1;
+    stack.push_back(arr[i]);
+}
+cout << "Next greater elements computed" << endl;`,
+
+slidingMax: `vector<int> arr = {1, 3, -1, -3, 5, 3, 6, 7};
+int k = 3;
+int n = arr.size();
+vector<int> dq = {};
+int front = 0;
+int rear = -1;
+vector<int> result = {};
+for (int i = 0; i < n; i++) {
+    while (rear >= front && arr[dq[rear]] <= arr[i]) {
+        rear = rear - 1;
+    }
+    rear = rear + 1;
+    dq[rear] = i;
+    if (dq[front] <= i - k) {
+        front = front + 1;
+    }
+    if (i >= k - 1) {
+        result.push_back(arr[dq[front]]);
+    }
+}
+cout << "Sliding window maximums computed" << endl;`,
+
+reverseLL: `vector<int> val = {10, 20, 30, 40, 50};
+vector<int> next = {1, 2, 3, 4, -1};
+int head = 0;
+int prev = -1;
+int curr = head;
+while (curr != -1) {
+    int nextTemp = next[curr];
+    next[curr] = prev;
+    prev = curr;
+    curr = nextTemp;
+}
+head = prev;
+cout << "Linked list reversed, new head at index " << head << endl;`,
+
+treeLevelOrder: `vector<int> tree = {1, 2, 3, 4, 5, 6, 7};
+int n = tree.size();
+vector<int> queue = {};
+int front = 0;
+int rear = -1;
+rear = rear + 1;
+queue[rear] = 0;
+vector<int> order = {};
+while (front <= rear) {
+    int curr = queue[front];
+    front = front + 1;
+    order.push_back(tree[curr]);
+    int left = 2 * curr + 1;
+    int right = 2 * curr + 2;
+    if (left < n) {
+        rear = rear + 1;
+        queue[rear] = left;
+    }
+    if (right < n) {
+        rear = rear + 1;
+        queue[rear] = right;
+    }
+}
+cout << "Level order traversal done" << endl;`,
+
+graphBFS: `vector<int> from = {0, 0, 1, 1, 2, 3};
+vector<int> to =   {1, 2, 2, 3, 3, 4};
+int n = 5;
+vector<int> visited = {};
+for (int i = 0; i < n; i++) {
+    visited.push_back(0);
+}
+vector<int> queue = {};
+int front = 0;
+int rear = -1;
+int start = 0;
+rear = rear + 1;
+queue[rear] = start;
+visited[start] = 1;
+vector<int> order = {};
+int m = from.size();
+while (front <= rear) {
+    int curr = queue[front];
+    front = front + 1;
+    order.push_back(curr);
+    for (int e = 0; e < m; e++) {
+        if (from[e] == curr && visited[to[e]] == 0) {
+            visited[to[e]] = 1;
+            rear = rear + 1;
+            queue[rear] = to[e];
+        }
+        if (to[e] == curr && visited[from[e]] == 0) {
+            visited[from[e]] = 1;
+            rear = rear + 1;
+            queue[rear] = from[e];
+        }
+    }
+}
+cout << "BFS order computed" << endl;`,
+
+knapsack: `vector<int> weight = {1, 3, 4, 5};
+vector<int> value = {1, 4, 5, 7};
+int n = weight.size();
+int capacity = 7;
+vector<int> dp = {};
+for (int j = 0; j <= capacity; j++) {
+    dp.push_back(0);
+}
+for (int i = 0; i < n; i++) {
+    for (int j = capacity; j >= weight[i]; j--) {
+        int take = dp[j - weight[i]] + value[i];
+        if (take > dp[j]) {
+            dp[j] = take;
+        }
+    }
+}
+cout << "Max value in knapsack = " << dp[capacity] << endl;`,
+
+freqCount: `vector<int> arr = {4, 2, 4, 5, 2, 2, 7, 4};
+int n = arr.size();
+vector<int> freq = {};
+for (int i = 0; i <= 10; i++) {
+    freq.push_back(0);
+}
+for (int i = 0; i < n; i++) {
+    int val = arr[i];
+    freq[val] = freq[val] + 1;
+}
+cout << "Frequency table built (array-based hash map)" << endl;`
+};
+
+/* ============================================================
+   COMPLEXITY METADATA
+   ============================================================ */
+const PRESET_META = {
+  twoPointer:       { time:'O(n)',        space:'O(1)',    desc:'Two pointers move inward from both ends of a sorted array, so each element is visited at most once.' },
+  prefixSum:        { time:'O(n)',        space:'O(n)',    desc:'One pass builds the prefix array; each range-sum query then costs O(1) using a subtraction.' },
+  slidingWindow:    { time:'O(n)',        space:'O(1)',    desc:'The window slides one step at a time, adding one element and removing one — no re-summing from scratch.' },
+  binarySearch:     { time:'O(log n)',    space:'O(1)',    desc:'Each comparison halves the search space, so the number of steps grows logarithmically with input size.' },
+  binarySearchRecursive: { time:'O(log n)', space:'O(log n)', desc:'Same halving logic as iterative binary search, but the call stack itself uses O(log n) space.' },
+  bubbleSort:       { time:'O(n²)',       space:'O(1)',    desc:'Every pass bubbles the largest remaining element into place, needing roughly n passes over n elements.' },
+  kadane:           { time:'O(n)',        space:'O(1)',    desc:'A single pass tracks the best sum ending at each index, avoiding the need to check every subarray.' },
+  nextGreater:      { time:'O(n)',        space:'O(n)',    desc:'Each index is pushed and popped from the stack at most once, giving amortized linear time overall.' },
+  slidingMax:       { time:'O(n)',        space:'O(k)',    desc:'A monotonic deque keeps only useful candidates, so each index enters and leaves the deque once.' },
+  reverseLL:        { time:'O(n)',        space:'O(1)',    desc:'One pass rewires each node\'s next pointer; only a handful of pointer variables are needed.' },
+  treeLevelOrder:   { time:'O(n)',        space:'O(n)',    desc:'Every node is enqueued and dequeued exactly once; the queue can hold up to one full level of nodes.' },
+  graphBFS:         { time:'O(V + E)',    space:'O(V)',    desc:'Each vertex is visited once and each edge is inspected at most twice (once from each endpoint).' },
+  knapsack:         { time:'O(n · capacity)', space:'O(capacity)', desc:'The space-optimized 1D DP array is updated backwards for each item, avoiding a full 2D table.' },
+  freqCount:        { time:'O(n)',        space:'O(range)', desc:'A single pass increments counts in an array indexed directly by value — a simple stand-in for a hash map.' }
+};
+
+/* ============================================================
+   COMPLEXITY PANEL
+   ============================================================ */
+function updateComplexityPanel(key){
+  const t = el('timeComplexity'), s = el('spaceComplexity'), d = el('complexityDesc');
+  if(!t) return;
+  const meta = PRESET_META[key];
+  if(meta){
+    t.textContent = meta.time;
+    s.textContent = meta.space;
+    d.textContent = meta.desc;
+  } else {
+    t.textContent = '—';
+    s.textContent = '—';
+    d.textContent = 'This looks like your own custom code — complexity depends on your loops and recursion. Rough rule of thumb: count nested loops for time, and extra arrays or recursion depth for space.';
+  }
+}
+
+/* ============================================================
+   PROGRESS TRACKING (localStorage)
+   ============================================================ */
+const ALL_PRESET_KEYS = Object.keys(PRESETS);
+function getExploredSet(){
+  try{ return new Set(JSON.parse(localStorage.getItem('dsaviz-explored') || '[]')); }
+  catch(e){ return new Set(); }
+}
+function markPresetExplored(key){
+  if(!key || !PRESETS[key]) return;
+  const s = getExploredSet();
+  if(s.has(key)) return;
+  s.add(key);
+  try{ localStorage.setItem('dsaviz-explored', JSON.stringify([...s])); }catch(e){}
+  updateProgressBadge();
+}
+function updateProgressBadge(){
+  const badge = el('progressBadge');
+  if(!badge) return;
+  badge.textContent = `${getExploredSet().size} / ${ALL_PRESET_KEYS.length} explored`;
+}
+
+/* ============================================================
+   THEME TOGGLE (dark/light, persisted)
+   ============================================================ */
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = el('themeToggleBtn');
+  if(btn) btn.textContent = theme === 'light' ? '☀️ Light' : '🌙 Dark';
+  try{ localStorage.setItem('dsaviz-theme', theme); }catch(e){}
+}
+function initTheme(){
+  let saved = 'dark';
+  try{ saved = localStorage.getItem('dsaviz-theme') || 'dark'; }catch(e){}
+  applyTheme(saved);
+}
+
+/* ============================================================
+   TUTORIAL / GUIDED TOUR
+   ============================================================ */
+const TUTORIAL_STEPS = [
+  { title:'Welcome to the DSA Visualizer', body:'Write C++-style DSA code on the left, or load a ready-made pattern from the dropdown, and this tool runs it step-by-step so you can see exactly how it behaves.' },
+  { title:'Playback controls', body:'Use ⏮ Reset, ◀ Step back, ▶ Play/Pause, ▶| Step forward, the slider, or click any dot on the timeline to jump straight to that step.' },
+  { title:'Pointers move automatically', body:'Any integer variable whose value matches a valid index (left, right, i, slow, fast, front, rear, curr…) is drawn as a colored tag under that array cell, and now animates smoothly between positions.' },
+  { title:'Step explanation panel', body:'Below the code view, a plain-English line tells you what just changed at each step — which variable moved and to what value.' },
+  { title:'Complexity & your own input', body:'Every pattern shows its typical time/space complexity. Type your own array and target/k value below the code box, then click "Apply to code" to test your own cases.' },
+  { title:'New patterns to explore', body:'Try Stack (Next Greater Element), Queue (Sliding Window Max), Linked List (reversal), Binary Tree (level order), Graph (BFS), and Dynamic Programming (0/1 Knapsack) from the dropdown.' }
+];
+let tutIdx = 0;
+function renderTutStep(){
+  const s = TUTORIAL_STEPS[tutIdx];
+  el('tutTitle').textContent = s.title;
+  el('tutBody').textContent = s.body;
+  el('tutProgress').textContent = `Step ${tutIdx+1} / ${TUTORIAL_STEPS.length}`;
+  el('tutPrevBtn').disabled = tutIdx === 0;
+  el('tutNextBtn').textContent = (tutIdx === TUTORIAL_STEPS.length-1) ? 'Done' : 'Next ▶';
+}
+function openTutorial(){ tutIdx = 0; renderTutStep(); el('tutOverlay').classList.remove('hidden'); }
+function closeTutorial(){
+  el('tutOverlay').classList.add('hidden');
+  try{ localStorage.setItem('dsaviz-tut-seen', '1'); }catch(e){}
+}
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+el('runBtn').addEventListener('click', ()=>{ pause(); runCode(); });
+el('clearBtn').addEventListener('click', ()=>{
+  el('codeInput').value = '';
+  el('presetSelect').value = '';
+});
+el('presetSelect').addEventListener('change', (e)=>{
+  if(e.target.value && PRESETS[e.target.value]){
+    el('codeInput').value = PRESETS[e.target.value];
+  }
+  updateComplexityPanel(e.target.value);
+});
+el('playBtn').addEventListener('click', ()=>{
+  if(!state.trace.length) return;
+  state.playing ? pause() : play();
+});
+el('stepFwdBtn').addEventListener('click', ()=>{ pause(); renderStep(state.currentStep + 1); });
+el('stepBackBtn').addEventListener('click', ()=>{ pause(); renderStep(state.currentStep - 1); });
+el('resetBtn').addEventListener('click', ()=>{ pause(); renderStep(0); });
+el('stepSlider').addEventListener('input', (e)=>{ pause(); renderStep(parseInt(e.target.value,10)); });
+el('speedSlider').addEventListener('input', (e)=>{
+  el('speedVal').textContent = e.target.value + 'ms/step';
+  if(state.playing){ pause(); play(); }
+});
+el('codeInput').addEventListener('input', ()=>{ liveRun(); });
+el('copyShareBtn').addEventListener('click', ()=>{
+  const val = el('shareLink').value;
+  if(!val) return;
+  navigator.clipboard?.writeText(val).then(()=>{
+    const btn = el('copyShareBtn');
+    const old = btn.textContent;
+    btn.textContent = 'Copied ✓';
+    setTimeout(()=>{ btn.textContent = old; }, 1400);
+  }).catch(()=>{
+    el('shareLink').select();
+    document.execCommand('copy');
+  });
+});
+
+el('downloadBtn').addEventListener('click', ()=>{
+  const code = el('codeInput').value || '';
+  if(!code.trim()) return;
+  const blob = new Blob([code], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'dsa-visualizer-snippet.cpp';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+el('applyCustomBtn').addEventListener('click', ()=>{
+  let code = el('codeInput').value;
+  const arrRaw = el('customArrayInput').value.trim();
+  const valRaw = el('customValueInput').value.trim();
+  let warned = false;
+
+  if(arrRaw){
+    const nums = arrRaw.split(',').map(s=>s.trim()).filter(s=>s.length).join(', ');
+    let replaced = false;
+    code = code.replace(/=\s*\{[^{}]*\}/, ()=>{ replaced = true; return `= {${nums}}`; });
+    if(!replaced){
+      setStatus('Could not find an array literal ({...}) in the code to replace — edit it directly instead.', 'warn');
+      warned = true;
+    }
+  }
+  if(valRaw !== '' && !isNaN(Number(valRaw))){
+    const re = /\b(int\s+(?:target|k|x|value|goal|capacity)\s*=\s*)(-?\d+)(\s*;)/;
+    if(re.test(code)){
+      code = code.replace(re, (m, pre, num, post) => `${pre}${valRaw}${post}`);
+    } else if(!warned){
+      setStatus('Array updated, but no target/k-style variable was found to replace with the value field.', 'warn');
+    }
+  }
+  el('codeInput').value = code;
+  pause();
+  runCode(false);
+});
+
+el('themeToggleBtn').addEventListener('click', ()=>{
+  const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  applyTheme(cur === 'light' ? 'dark' : 'light');
+});
+
+el('tutorialBtn').addEventListener('click', openTutorial);
+el('tutSkipBtn').addEventListener('click', closeTutorial);
+el('tutNextBtn').addEventListener('click', ()=>{
+  if(tutIdx >= TUTORIAL_STEPS.length - 1){ closeTutorial(); return; }
+  tutIdx++; renderTutStep();
+});
+el('tutPrevBtn').addEventListener('click', ()=>{
+  if(tutIdx > 0){ tutIdx--; renderTutStep(); }
+});
+
+// on first load: try to load code from a shared link, else load a default example
+initTheme();
+updateProgressBadge();
+if(!loadFromHash()){
+  el('presetSelect').value = 'twoPointer';
+  el('codeInput').value = PRESETS.twoPointer;
+  setStatus('Example loaded. Press "Run & Visualize" to see it in action, ya khud type karo — live mode on hai.');
+  updateComplexityPanel('twoPointer');
+}
+(function maybeAutoTutorial(){
+  let seen = false;
+  try{ seen = localStorage.getItem('dsaviz-tut-seen') === '1'; }catch(e){}
+  if(!seen) setTimeout(openTutorial, 1000);
+})();
+</script>
+</body>
+</html>
